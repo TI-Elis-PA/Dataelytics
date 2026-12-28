@@ -3,44 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Fluxogramas da arquitetura, autenticação e operação do sistema Dataelytics.">
-  <title>Fluxograma do sistema Dataelytics</title>
+  <meta name="description" content="Fluxogramas da arquitetura, autenticação e operação do sistema Dataelytics no padrão visual Elis.">
+  <title>Dataelytics | Fluxograma do sistema</title>
   <style>
-    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f4f7fb; }
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #11124f;
+      background: #f5f7fa;
+      --elis-navy: #09095f;
+      --elis-cyan: #1bbfd0;
+      --elis-teal: #009b98;
+      --elis-blue: #2169aa;
+      --elis-orange: #ed7d19;
+      --elis-red: #e30613;
+      --elis-gray: #5d6b7a;
+      --line: #dce4ec;
+    }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    header { padding: 2.5rem max(1rem, calc((100% - 1100px) / 2)); background: #073b64; color: white; }
-    header h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
-    header p { margin: 0; color: #dbeafe; }
-    main { width: min(1100px, calc(100% - 2rem)); margin: 2rem auto; }
-    section { margin: 0 0 1.5rem; padding: 1.5rem; overflow-x: auto; border: 1px solid #dce4ef; border-radius: 14px; background: white; box-shadow: 0 4px 18px #1322380a; }
-    h2 { margin: 0 0 1rem; color: #073b64; font-size: 1.25rem; }
-    p, li { line-height: 1.6; }
-    .mermaid { min-width: 720px; text-align: center; }
-    .note { color: #45536a; font-size: .95rem; }
-    footer { width: min(1100px, calc(100% - 2rem)); margin: 0 auto 2rem; color: #596579; font-size: .9rem; }
+    .brand-bar { height: 7px; background: linear-gradient(90deg, var(--elis-cyan) 0 25%, var(--elis-teal) 25% 50%, var(--elis-blue) 50% 75%, var(--elis-navy) 75%); }
+    header { position: relative; overflow: hidden; color: white; background: var(--elis-navy); }
+    header::after { position: absolute; right: -70px; bottom: -210px; width: 520px; height: 420px; border: 1px solid #ffffff22; border-radius: 50%; content: ""; box-shadow: 0 0 0 38px #ffffff0b, 0 0 0 78px #ffffff08; }
+    .header-inner { position: relative; z-index: 1; width: min(1160px, calc(100% - 40px)); margin: auto; padding: 30px 0 48px; }
+    .brand-lockup { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+    .brand-mark { position: relative; width: 28px; height: 28px; }
+    .brand-mark::before, .brand-mark::after { position: absolute; top: 4px; width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px; content: ""; }
+    .brand-mark::before { left: 0; background: var(--elis-cyan); }
+    .brand-mark::after { left: 10px; top: 0; background: var(--elis-red); mix-blend-mode: screen; }
+    .brand-name { font-size: 20px; font-weight: 800; font-style: italic; letter-spacing: -.7px; }
+    .brand-tagline { display: block; margin-top: 1px; color: #c7d4e2; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
+    .eyebrow { display: inline-block; margin-bottom: 12px; padding: 6px 10px; border: 1px solid #1bbfd080; border-radius: 3px; color: #75e3ea; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+    h1 { max-width: 800px; margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.06; letter-spacing: -1.5px; }
+    h1 span { display: block; color: var(--elis-cyan); }
+    .intro { max-width: 700px; margin: 16px 0 0; color: #d8e0eb; font-size: 16px; line-height: 1.65; }
+    .actions { position: absolute; right: 0; bottom: 48px; display: flex; gap: 10px; }
+    button { padding: 11px 16px; border: 0; border-radius: 5px; color: var(--elis-navy); background: var(--elis-cyan); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+    button:hover { background: #72e1e8; }
+    main { width: min(1160px, calc(100% - 40px)); margin: 28px auto 46px; }
+    .guide { display: flex; align-items: flex-start; gap: 14px; margin: 0 0 18px; padding: 16px 18px; border-left: 4px solid var(--elis-orange); border-radius: 0 6px 6px 0; color: #455365; background: #fff; font-size: 13px; line-height: 1.6; }
+    .guide strong { color: var(--elis-navy); }
+    section { position: relative; margin: 0 0 22px; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: white; box-shadow: 0 5px 18px #1322380a; }
+    section::before { position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--elis-cyan), var(--elis-teal)); content: ""; }
+    .section-head { display: flex; align-items: center; gap: 15px; padding: 22px 25px 18px; border-bottom: 1px solid #e9edf2; }
+    .section-number { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 50%; color: white; background: var(--elis-navy); font-size: 15px; font-weight: 800; }
+    h2 { margin: 0; color: var(--elis-navy); font-size: 20px; letter-spacing: -.25px; }
+    .section-subtitle { margin: 4px 0 0; color: var(--elis-gray); font-size: 12px; }
+    .diagram-wrap { overflow-x: auto; padding: 22px 20px 26px; }
+    .mermaid { min-width: 760px; text-align: center; }
+    .explain { margin: 0; padding: 0 25px 22px 78px; color: #526172; font-size: 13px; line-height: 1.65; }
+    .explain strong { color: var(--elis-navy); }
+    footer { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 0 0 25px; color: var(--elis-gray); font-size: 11px; }
+    @media (max-width: 700px) {
+      .header-inner { padding: 22px 0 30px; }
+      .brand-lockup { margin-bottom: 26px; }
+      .actions { position: static; margin-top: 22px; }
+      main { margin-top: 18px; }
+      .section-head { padding: 18px 18px 15px; }
+      .diagram-wrap { padding: 18px 12px 20px; }
+      .explain { padding: 0 18px 18px; }
+    }
     @media print {
       :root { background: white; }
-      header { padding: 1rem; color: #172033; background: white; border-bottom: 2px solid #073b64; }
-      header p { color: #45536a; }
-      main { width: 100%; margin: 1rem 0; }
+      .brand-bar { height: 5px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header { color: var(--elis-navy); background: white; border-bottom: 2px solid var(--elis-navy); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      header::after, .actions { display: none; }
+      .header-inner { width: 100%; padding: 14px 0 20px; }
+      .brand-lockup { margin-bottom: 12px; }
+      .brand-name { color: var(--elis-navy); }
+      .brand-tagline, .intro { color: #455365; }
+      h1 span { color: var(--elis-teal); }
+      main, footer { width: 100%; }
+      main { margin: 14px auto 20px; }
+      .guide { box-shadow: none; }
       section { page-break-inside: avoid; box-shadow: none; }
+      .diagram-wrap { overflow: visible; padding: 14px; }
       .mermaid { min-width: 0; }
-      footer { width: 100%; }
+      footer { padding-bottom: 0; }
     }
   </style>
 </head>
 <body>
+  <div class="brand-bar" aria-hidden="true"></div>
   <header>
-    <h1>Fluxograma do sistema Dataelytics</h1>
-    <p>Arquitetura, autenticação e principais fluxos operacionais</p>
+    <div class="header-inner">
+      <div class="brand-lockup" aria-label="Elis, Circular services at work">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><span class="brand-name">elis</span><span class="brand-tagline">CIRCULAR SERVICES AT WORK</span></span>
+      </div>
+      <div class="eyebrow">MAPA DO SISTEMA</div>
+      <h1>Dataelytics <span>Arquitetura e operação</span></h1>
+      <p class="intro">Uma visão visual de como as pessoas, os módulos operacionais, a inteligência artificial e os dados se conectam.</p>
+      <div class="actions"><button type="button" onclick="window.print()">Imprimir / salvar em PDF</button></div>
+    </div>
   </header>
   <main>
-    <p class="note">Os diagramas são renderizados pelo Mermaid. Este arquivo precisa de conexão à internet para carregar a biblioteca Mermaid do CDN; depois de aberto, use Imprimir &gt; Salvar como PDF se quiser uma cópia em PDF.</p>
+    <p class="guide"><span aria-hidden="true">◆</span><span><strong>Como usar:</strong> percorra os diagramas de arquitetura, acesso e operação. Para guardar uma cópia, use <strong>Imprimir / salvar em PDF</strong>. A biblioteca de diagramas é carregada do CDN Mermaid e requer internet.</span></p>
 
     <section>
-      <h2>1. Arquitetura e implantação</h2>
-      <pre class="mermaid">
+      <div class="section-head"><span class="section-number">01</span><div><h2>Arquitetura e implantação</h2><p class="section-subtitle">Da aplicação web aos serviços e bancos de dados</p></div></div>
+      <div class="diagram-wrap"><pre class="mermaid">
 flowchart LR
     U[Gestor, expedidor e usuário comum] --> WEB
     D[Motorista no celular] --> WEB
@@ -93,12 +155,19 @@ flowchart LR
 
     NOTE[backend/ contém uma implementação Node separada; deploy Vercel e instruções atuais apontam para backend-python/FastAPI.]
     NOTE -. observação .-> BACK
-      </pre>
+
+    class U,D actor
+    class WEB,AUTH,CLIENT,PAGES,LOCAL,VERCEL,ENTRY,API,ROUTERS,RBAC,METRICS,DBCLIENT process
+    class DB,SQLITE storage
+    class GEMINI intelligence
+    class NOTE note
+      </pre></div>
+      <p class="explain"><strong>Leitura rápida:</strong> o navegador chama a API FastAPI, que aplica as regras de acesso necessárias e lê/grava no Supabase ou, no ambiente local sem credenciais, no SQLite.</p>
     </section>
 
     <section>
-      <h2>2. Autenticação e autorização</h2>
-      <pre class="mermaid">
+      <div class="section-head"><span class="section-number">02</span><div><h2>Autenticação e autorização</h2><p class="section-subtitle">Como o perfil determina o acesso às telas e ações</p></div></div>
+      <div class="diagram-wrap"><pre class="mermaid">
 flowchart TD
     START([Usuário abre o sistema]) --> LOGIN[Tela /login envia e-mail e senha para /api/auth/login]
     LOGIN --> USERDB[(Tabela usuarios)]
@@ -125,13 +194,18 @@ flowchart TD
         C[Comum: início, NPS e modo TV]
     end
     PROFILE -. compara com .-> ROLES
-      </pre>
-      <p class="note">A interface valida a sessão consultando <code>/api/auth/me</code> ao restaurar o acesso. O backend aplica autenticação e perfil nos endpoints que exigem essas regras.</p>
+
+    class START,LOGIN,USERDB,TOKEN,STORE,NAV,PAGE,REQUEST,CHECK,ACTION process
+    class VALID,SESSION,PROFILE,APIAUTH decision
+    class DENY,HOME,ERROR warning
+    class G,E,C actor
+      </pre></div>
+      <p class="explain"><strong>Perfis:</strong> gestores têm acesso administrativo e operacional; expedidores acessam os módulos de operação; usuários comuns acessam início, NPS e modo TV. A API valida os endpoints protegidos.</p>
     </section>
 
     <section>
-      <h2>3. Fluxo operacional e indicadores</h2>
-      <pre class="mermaid">
+      <div class="section-head"><span class="section-number">03</span><div><h2>Fluxo operacional e indicadores</h2><p class="section-subtitle">Da entrada dos dados à entrega, análise e acompanhamento</p></div></div>
+      <div class="diagram-wrap"><pre class="mermaid">
 flowchart TD
     SOURCE{Como os dados entram?}
     EXCEL[Importação de planilha Excel]
@@ -160,11 +234,51 @@ flowchart TD
 
     SAVE --> STOCK[Estoque: consulta e movimentações]
     SAVE --> NPS[NPS: registro e acompanhamento de avaliações]
-      </pre>
+
+    class SOURCE decision
+    class EXCEL,UI,VALIDATE,LOADS,CHECKIN,DELIVERY,UPDATE process
+    class COALA warning
+    class SAVE storage
+    class ENGINE,VIEWS,STOCK,NPS output
+    class AICTX,GEMINI,AIUSER intelligence
+      </pre></div>
+      <p class="explain"><strong>Ponto importante:</strong> <code>mock-coala</code> é uma simulação para demonstração, não uma integração real com o barramento COALA. A confirmação da entrega sincroniza o peso expedido com a produção.</p>
     </section>
   </main>
-  <footer>Dataelytics — diagrama baseado na configuração e nos fluxos presentes no repositório.</footer>
+  <footer>Dataelytics · Material explicativo baseado na arquitetura e nos fluxos do repositório.</footer>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'strict' });</script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      securityLevel: 'strict',
+      fontFamily: 'Segoe UI, Arial, sans-serif',
+      flowchart: { curve: 'linear', htmlLabels: true, nodeSpacing: 34, rankSpacing: 48 },
+      themeVariables: {
+        background: '#ffffff',
+        primaryColor: '#eafafd',
+        primaryTextColor: '#11124f',
+        primaryBorderColor: '#1bbfd0',
+        lineColor: '#2169aa',
+        secondaryColor: '#e8f7f7',
+        tertiaryColor: '#f5f7fa',
+        clusterBkg: '#f5f7fa',
+        clusterBorder: '#b8c8d8',
+        edgeLabelBackground: '#ffffff',
+        fontSize: '14px'
+      }
+    });
+  </script>
+  <style>
+    .actor rect, .actor polygon { fill: #eef6fc !important; stroke: #2169aa !important; color: #11124f !important; }
+    .process rect, .process polygon { fill: #eafafd !important; stroke: #1bbfd0 !important; color: #11124f !important; }
+    .storage rect, .storage polygon, .storage path { fill: #f0f3f6 !important; stroke: #5d6b7a !important; color: #11124f !important; }
+    .decision polygon { fill: #fff3e8 !important; stroke: #ed7d19 !important; color: #11124f !important; }
+    .warning rect, .warning polygon { fill: #fff0f0 !important; stroke: #e30613 !important; color: #11124f !important; }
+    .intelligence rect, .intelligence polygon { fill: #e9f8f5 !important; stroke: #009b98 !important; color: #11124f !important; }
+    .output rect, .output polygon { fill: #f1f0fb !important; stroke: #09095f !important; color: #11124f !important; }
+    .note rect { fill: #fff8ee !important; stroke: #ed7d19 !important; color: #11124f !important; }
+    @media print { .section-number { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+  </style>
 </body>
 </html>
