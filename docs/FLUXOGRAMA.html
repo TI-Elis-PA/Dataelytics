@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fluxogramas da arquitetura, autenticação e operação do sistema Dataelytics.">
+  <title>Fluxograma do sistema Dataelytics</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f4f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { padding: 2.5rem max(1rem, calc((100% - 1100px) / 2)); background: #073b64; color: white; }
+    header h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
+    header p { margin: 0; color: #dbeafe; }
+    main { width: min(1100px, calc(100% - 2rem)); margin: 2rem auto; }
+    section { margin: 0 0 1.5rem; padding: 1.5rem; overflow-x: auto; border: 1px solid #dce4ef; border-radius: 14px; background: white; box-shadow: 0 4px 18px #1322380a; }
+    h2 { margin: 0 0 1rem; color: #073b64; font-size: 1.25rem; }
+    p, li { line-height: 1.6; }
+    .mermaid { min-width: 720px; text-align: center; }
+    .note { color: #45536a; font-size: .95rem; }
+    footer { width: min(1100px, calc(100% - 2rem)); margin: 0 auto 2rem; color: #596579; font-size: .9rem; }
+    @media print {
+      :root { background: white; }
+      header { padding: 1rem; color: #172033; background: white; border-bottom: 2px solid #073b64; }
+      header p { color: #45536a; }
+      main { width: 100%; margin: 1rem 0; }
+      section { page-break-inside: avoid; box-shadow: none; }
+      .mermaid { min-width: 0; }
+      footer { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fluxograma do sistema Dataelytics</h1>
+    <p>Arquitetura, autenticação e principais fluxos operacionais</p>
+  </header>
+  <main>
+    <p class="note">Os diagramas são renderizados pelo Mermaid. Este arquivo precisa de conexão à internet para carregar a biblioteca Mermaid do CDN; depois de aberto, use Imprimir &gt; Salvar como PDF se quiser uma cópia em PDF.</p>
+
+    <section>
+      <h2>1. Arquitetura e implantação</h2>
+      <pre class="mermaid">
+flowchart LR
+    U[Gestor, expedidor e usuário comum] --> WEB
+    D[Motorista no celular] --> WEB
+
+    subgraph FRONT[Frontend - React, TypeScript e Vite]
+        WEB[Aplicação web e telas operacionais]
+        AUTH[Login, sessão e controle de rotas por perfil]
+        CLIENT[Cliente HTTP /api com token Bearer]
+        PAGES[Dashboard, expedição, produção, estoque, logística, rastreabilidade, NPS e TV]
+        WEB --> AUTH
+        WEB --> PAGES
+        AUTH --> CLIENT
+        PAGES --> CLIENT
+    end
+
+    subgraph RUN[Como a aplicação é servida]
+        LOCAL[Desenvolvimento local: proxy Vite para FastAPI :3001]
+        VERCEL[Vercel: frontend estático e rewrite /api/*]
+        ENTRY[api/index.py encaminha para backend-python/main.py]
+    end
+
+    CLIENT -->|Execução local: /api| LOCAL
+    LOCAL --> API
+    CLIENT -->|Deploy: /api/*| VERCEL
+    VERCEL --> ENTRY
+    ENTRY --> API
+
+    subgraph BACK[Backend principal - FastAPI]
+        API[Middleware CORS e limite de requisições]
+        ROUTERS[Rotas: auth, indicadores, expedição, produção, estoque, ingestão, NPS e IA]
+        RBAC[Validação de token e permissões nas operações protegidas]
+        METRICS[metrics_engine: snapshot operacional canônico]
+        API --> ROUTERS
+        ROUTERS --> RBAC
+        ROUTERS --> METRICS
+    end
+
+    ROUTERS --> DBCLIENT
+    METRICS --> DBCLIENT
+    subgraph DATA[Persistência selecionada pelo backend]
+        DBCLIENT[Cliente de dados]
+        DB[(Supabase PostgreSQL)]
+        SQLITE[(SQLite local: alternativa sem credenciais Supabase)]
+        DBCLIENT -->|Credenciais Supabase configuradas| DB
+        DBCLIENT -->|Sem credenciais em ambiente local| SQLITE
+    end
+
+    ROUTERS --> GEMINI[Google Gemini API: respostas do Copiloto]
+    METRICS --> GEMINI
+
+    NOTE[backend/ contém uma implementação Node separada; deploy Vercel e instruções atuais apontam para backend-python/FastAPI.]
+    NOTE -. observação .-> BACK
+      </pre>
+    </section>
+
+    <section>
+      <h2>2. Autenticação e autorização</h2>
+      <pre class="mermaid">
+flowchart TD
+    START([Usuário abre o sistema]) --> LOGIN[Tela /login envia e-mail e senha para /api/auth/login]
+    LOGIN --> USERDB[(Tabela usuarios)]
+    USERDB --> VALID{Usuário ativo e senha válida?}
+    VALID -->|Não| DENY[Login recusado; exibe erro]
+    VALID -->|Sim| TOKEN[API assina token de sessão]
+    TOKEN --> STORE[Frontend guarda token e perfil no localStorage]
+    STORE --> NAV[Usuário navega para uma rota protegida]
+    NAV --> SESSION{Sessão autenticada?}
+    SESSION -->|Não| LOGIN
+    SESSION -->|Sim| PROFILE{Perfil pode acessar esta rota?}
+    PROFILE -->|Não| HOME[Redireciona para a página inicial permitida]
+    PROFILE -->|Sim| PAGE[Exibe a tela autorizada]
+    PAGE --> REQUEST[Cliente envia chamadas à API com Bearer token]
+    REQUEST --> APIAUTH{Endpoint exige autenticação/perfil?}
+    APIAUTH -->|Sim| CHECK[FastAPI valida token e regra de acesso]
+    CHECK -->|Válido| ACTION[Executa operação permitida]
+    CHECK -->|Inválido ou sem permissão| ERROR[Retorna erro 401/403]
+    APIAUTH -->|Não| ACTION
+
+    subgraph ROLES[Perfis e escopo de telas]
+        G[Gestor: acesso administrativo e operacional]
+        E[Expedidor: expedição, produção, estoque e rastreabilidade]
+        C[Comum: início, NPS e modo TV]
+    end
+    PROFILE -. compara com .-> ROLES
+      </pre>
+      <p class="note">A interface valida a sessão consultando <code>/api/auth/me</code> ao restaurar o acesso. O backend aplica autenticação e perfil nos endpoints que exigem essas regras.</p>
+    </section>
+
+    <section>
+      <h2>3. Fluxo operacional e indicadores</h2>
+      <pre class="mermaid">
+flowchart TD
+    SOURCE{Como os dados entram?}
+    EXCEL[Importação de planilha Excel]
+    UI[Registro e atualização pelas telas operacionais]
+    COALA[Endpoint demonstrativo mock-coala&lt;br/&gt;simula lote; não é conector COALA real]
+    SOURCE --> EXCEL
+    SOURCE --> UI
+    SOURCE --> COALA
+
+    EXCEL --> VALIDATE[API valida formato, colunas, datas e valores]
+    VALIDATE --> SAVE[(Persistência de expedições, produção, estoque e demais registros)]
+    UI --> SAVE
+    COALA --> SAVE
+
+    SAVE --> ENGINE[metrics_engine calcula snapshot por data e planta]
+    ENGINE --> VIEWS[Dashboard, histórico, modo TV e indicadores das telas]
+    ENGINE --> AICTX[Contexto operacional para o Copiloto IA]
+    AICTX --> GEMINI[Gemini gera análise e recomendações]
+    GEMINI --> AIUSER[Resposta exibida no painel de IA]
+
+    SAVE --> LOADS[Carga de expedição planejada]
+    LOADS --> CHECKIN[Motorista registra chegada/check-in na doca]
+    CHECKIN --> DELIVERY[Motorista confere dados e confirma a baixa da entrega]
+    DELIVERY --> UPDATE[API atualiza expedição e registra a saída na produção uma única vez]
+    UPDATE --> SAVE
+
+    SAVE --> STOCK[Estoque: consulta e movimentações]
+    SAVE --> NPS[NPS: registro e acompanhamento de avaliações]
+      </pre>
+    </section>
+  </main>
+  <footer>Dataelytics — diagrama baseado na configuração e nos fluxos presentes no repositório.</footer>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'strict' });</script>
+</body>
+</html>
