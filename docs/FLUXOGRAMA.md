@@ -21,14 +21,15 @@ flowchart LR
     end
 
     subgraph RUN[Como a aplicação é servida]
-        LOCAL[Desenvolvimento local: Vite encaminha /api para FastAPI :3001]
-        VERCEL[Vercel: frontend estático + rewrite /api/*]
+        LOCAL[Desenvolvimento local: proxy Vite para FastAPI :3001]
+        VERCEL[Vercel: frontend estático e rewrite /api/*]
         ENTRY[api/index.py encaminha para backend-python/main.py]
-        VERCEL --> ENTRY
     end
 
-    CLIENT -->|Requisições JSON e Bearer quando autenticado| API
-    LOCAL -. configuração de desenvolvimento .-> CLIENT
+    CLIENT -->|Execução local: /api| LOCAL
+    LOCAL --> API
+    CLIENT -->|Deploy: /api/*| VERCEL
+    VERCEL --> ENTRY
     ENTRY --> API
 
     subgraph BACK[Backend principal - FastAPI]
@@ -41,19 +42,20 @@ flowchart LR
         ROUTERS --> METRICS
     end
 
-    ROUTERS --> DB
-    METRICS --> DB
-    subgraph DATA[Persistência]
+    ROUTERS --> DBCLIENT
+    METRICS --> DBCLIENT
+    subgraph DATA[Persistência selecionada pelo backend]
+        DBCLIENT[Cliente de dados]
         DB[(Supabase PostgreSQL)]
         SQLITE[(SQLite local: alternativa sem credenciais Supabase)]
+        DBCLIENT -->|Credenciais Supabase configuradas| DB
+        DBCLIENT -->|Sem credenciais em ambiente local| SQLITE
     end
-    DB -. produção com credenciais .-> API
-    SQLITE -. execução local sem credenciais .-> API
 
     ROUTERS --> GEMINI[Google Gemini API: respostas do Copiloto]
     METRICS --> GEMINI
 
-    NOTE[backend/ contém uma implementação Node separada; o deploy Vercel e as instruções atuais apontam para backend-python/FastAPI.]
+    NOTE[backend/ contém uma implementação Node separada; deploy Vercel e instruções atuais apontam para backend-python/FastAPI.]
     NOTE -. observação .-> BACK
 ```
 
@@ -105,9 +107,9 @@ flowchart TD
     SOURCE --> COALA
 
     EXCEL --> VALIDATE[API valida formato, colunas, datas e valores]
-    UI --> VALIDATE
-    COALA --> VALIDATE
     VALIDATE --> SAVE[(Persistência das expedições, produção, estoque e demais registros)]
+    UI --> SAVE
+    COALA --> SAVE
 
     SAVE --> ENGINE[metrics_engine calcula snapshot por data e planta]
     ENGINE --> VIEWS[Dashboard, histórico, modo TV e indicadores das telas]
