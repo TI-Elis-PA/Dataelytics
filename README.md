@@ -2,6 +2,8 @@
 
 Sistema Inteligente de Gestão de Produção, Expedição, Estoque e Rastreabilidade com Inteligência Artificial e modo TV operacional.
 
+> **Visão do sistema:** consulte o [fluxograma de arquitetura e operação](./docs/FLUXOGRAMA.md) para entender os componentes, autenticação, dados e os principais fluxos de trabalho.
+
 ---
 
 ## 🛠️ Tecnologias
